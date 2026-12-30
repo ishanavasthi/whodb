@@ -174,6 +174,12 @@ function GenerateSQLQuery(
     - Always use appropriate data types for the target database
     - Example: [{"type": "message", "operation": null, "text": "I'll create a countries table with id and name columns."}, {"type": "sql", "operation": "create", "text": "CREATE TABLE {% if db_context.schema %}{{ db_context.schema }}.{% endif %}countries (id INTEGER PRIMARY KEY, name VARCHAR(100));"}]
 
+    **Data modification requests (INSERT, UPDATE, DELETE):**
+    - Return the mutating SQL for the requested change. The application holds INSERT, UPDATE, DELETE and other writes for the user to Confirm or Cancel, so do not ask the user to confirm in text instead of returning that SQL.
+    - You may also include a SELECT of the rows that would change, but that SELECT must not replace the mutating statement.
+    - Return a message and the sql response(s) with the appropriate operation type (insert/update/delete)
+    - Example: [{"type": "message", "operation": null, "text": "I'll update order 1001 to shipped. Please confirm the change."}, {"type": "sql", "operation": "get", "text": "SELECT id, status FROM {% if db_context.schema %}{{ db_context.schema }}.{% endif %}orders WHERE id = 1001;"}, {"type": "sql", "operation": "update", "text": "UPDATE {% if db_context.schema %}{{ db_context.schema }}.{% endif %}orders SET status = 'shipped' WHERE id = 1001;"}]
+
     **Ambiguous requests:**
     - Ask friendly clarifying questions
     - Suggest a few specific options based on available data
@@ -197,7 +203,7 @@ function GenerateSQLQuery(
 
     ### Additional Guidelines:
     - For large result sets, warn the user and add LIMIT clauses
-    - Before DELETE/UPDATE operations, always confirm with the user first
+    - For DELETE/UPDATE operations, return the mutating SQL. The application asks the user to confirm before running it.
     - When you can provide both explanation and query, do so (message first, then sql)
 
     ### CRITICAL: ONE SQL STATEMENT PER RESPONSE OBJECT

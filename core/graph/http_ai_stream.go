@@ -227,10 +227,7 @@ func runChatLoop(
 			SendSSESQLFailure(w, flusher, lastFailedSQL, lastQueryError)
 			return
 		}
-		for _, message := range messages {
-			if hasSQL && message.Type == "message" {
-				continue
-			}
+		for _, message := range chatMessagesForClient(messages) {
 			SendSSEMessage(w, flusher, message)
 		}
 		SendSSEDone(w, flusher)
@@ -251,6 +248,14 @@ func sendModelError(w http.ResponseWriter, flusher http.Flusher, message string)
 func unsupportedChatTool(text string) bool {
 	var value map[string]json.RawMessage
 	return json.Unmarshal([]byte(strings.TrimSpace(text)), &value) == nil && value["toolName"] != nil
+}
+
+// chatMessagesForClient returns the processed replies that should be sent on the
+// chat stream. Message items stay in the reply when SQL is also present so a
+// confirmation question remains visible next to a SELECT result and is included
+// in the next turn's conversation history.
+func chatMessagesForClient(messages []*model.AIChatMessage) []*model.AIChatMessage {
+	return messages
 }
 
 func processFinalResponse(ctx stdctx.Context, bamlResp *types.ChatResponse, queryRunner source.ReadOnlyQueryRunner) *model.AIChatMessage {
